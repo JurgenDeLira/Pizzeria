@@ -14,6 +14,9 @@ class PizzaRepositoryImpl : PizzaRepository {
     override fun getPizzaOfTheDay(): Pizza {
         return pizzas.random()
     }
+
+    override fun getAllPizzas(): List<Pizza> = pizzas
+
 }
 
 
