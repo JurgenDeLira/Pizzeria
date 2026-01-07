@@ -11,20 +11,19 @@ import com.example.pizzeria.ui.theme.PizzeriaTheme
 fun AppRoot() {
     PizzeriaTheme {
         val navController = rememberNavController()
-        val pizzaViewModel: PizzaViewModel = viewModel()
+        val vm: PizzaViewModel = viewModel() // compartido
 
-        NavHost(
-            navController = navController,
-            startDestination = "menu"
-        ) {
-            composable("menu") {
-                MenuScreen(navController = navController, viewModel = pizzaViewModel)
-            }
-
+        NavHost(navController = navController, startDestination = "menu") {
+            composable("menu") { MenuScreen(navController, vm) }
             composable("detalle/{pizzaName}") { backStackEntry ->
                 val pizzaName = backStackEntry.arguments?.getString("pizzaName")
-                PizzaDetailScreen(pizzaName = pizzaName, viewModel = pizzaViewModel)
+                PizzaDetailScreen(
+                    pizzaName = pizzaName,
+                    viewModel = vm,
+                    navController = navController
+                )
             }
+            composable("carrito") { CartScreen(vm, navController) }
         }
     }
 }
