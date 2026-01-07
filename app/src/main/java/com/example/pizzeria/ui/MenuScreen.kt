@@ -19,28 +19,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MenuScreen(
-    navController: NavController,
-    viewModel: PizzaViewModel
-) {
-    val pizzas = viewModel.pizzaList
-    val cartCount = viewModel.cartItems.size
+fun MenuScreen(navController: NavController, pizzaViewModel: PizzaViewModel, cartViewModel: CartViewModel) {
+    val pizzas = pizzaViewModel.pizzaList
+    val cartCount by cartViewModel.cartCount.collectAsState()
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("🍕 Menú de Pizzas") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                ),
                 actions = {
                     IconButton(onClick = { navController.navigate("carrito") }) {
                         BadgedBox(
@@ -58,15 +52,11 @@ fun MenuScreen(
                     }
                 }
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { padding ->
         LazyColumn(
             contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+            modifier = Modifier.fillMaxSize().padding(16.dp)
         ) {
             items(pizzas) { pizza ->
                 PizzaItem(

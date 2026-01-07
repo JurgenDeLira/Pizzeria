@@ -7,6 +7,8 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -21,62 +23,50 @@ import kotlinx.coroutines.launch
 @Composable
 fun PizzaDetailScreen(
     pizzaName: String?,
-    viewModel: PizzaViewModel,
+    pizzaViewModel: PizzaViewModel,
+    cartViewModel: CartViewModel,
     navController: NavController
 ) {
-    val pizza = remember(pizzaName) { viewModel.findPizzaByName(pizzaName) }
-    val cartCount = viewModel.cartItems.size
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val pizza = pizzaViewModel.findPizzaByName(pizzaName)
+    val cartCount by cartViewModel.cartCount.collectAsState()
+
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Detalle de ${pizza?.type ?: pizzaName}") },
+                title = { Text("Detalle de ${pizza?.type ?: ""}") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },
                 actions = {
                     IconButton(onClick = { navController.navigate("carrito") }) {
                         BadgedBox(
                             badge = {
-                                if (cartCount > 0) {
-                                    Badge { Text("$cartCount") }
-                                }
+                                if (cartCount > 0) Badge { Text("$cartCount") }
                             }
                         ) {
-                            Icon(Icons.Default.ShoppingCart, contentDescription = "Ir al carrito")
+                            Icon(Icons.Filled.ShoppingCart, contentDescription = "Carrito")
                         }
                     }
                 }
             )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (pizza != null) {
-                Image(
-                    painter = painterResource(id = pizza.imageRes),
-                    contentDescription = pizza.type,
-                    modifier = Modifier.size(160.dp)
-                )
-                Text("Precio: $${pizza.price}")
+        if (pizza != null) {
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .padding(16.dp)
+            ) {
+                Text(pizza.type)
+                Text("Precio: ${pizza.price}")
                 Button(onClick = {
-                    viewModel.addToCart(pizza)
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Pizza agregada al carrito")
-                    }
+                    cartViewModel.addPizza(pizza.type, pizza.price)
                 }) {
-                    Text("Agregar al carrito 🛒")
+                    Text("Agregar al carrito")
                 }
             }
         }

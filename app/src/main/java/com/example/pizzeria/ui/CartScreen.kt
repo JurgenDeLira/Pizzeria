@@ -5,10 +5,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -18,11 +22,15 @@ import androidx.navigation.NavController
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CartScreen(
-    viewModel: PizzaViewModel,
+    cartViewModel: CartViewModel,
     navController: NavController
 ) {
-    val cart = viewModel.cartItems
-    val cartCount = cart.size
+    // 🔹 Estado reactivo desde Room
+    val cartItems by cartViewModel.cartItems.collectAsState()
+
+    // 🔹 Datos derivados
+    val cartCount = cartItems.sumOf { it.quantity }
+    val total = cartItems.sumOf { it.unitPrice * it.quantity }
 
     Scaffold(
         topBar = {
@@ -30,20 +38,29 @@ fun CartScreen(
                 title = { Text("🛒 Carrito ($cartCount)") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Volver")
+                        Icon(
+                            imageVector = Icons.Filled.ArrowBack,
+                            contentDescription = "Volver"
+                        )
                     }
                 },
                 actions = {
-                    if (cart.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.clearCart() }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Vaciar")
+                    if (cartItems.isNotEmpty()) {
+                        IconButton(onClick = { cartViewModel.clearCart() }) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Vaciar carrito"
+                            )
                         }
                     }
                 }
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        if (cart.isEmpty()) {
+
+        // 🟡 Carrito vacío
+        if (cartItems.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -52,35 +69,103 @@ fun CartScreen(
             ) {
                 Text("El carrito está vacío 😢")
             }
+
+            // 🟢 Carrito con productos
         } else {
             LazyColumn(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(cart) { pizza ->
+
+                items(cartItems, key = { it.id }) { item ->
+
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        elevation = CardDefaults.cardElevation(4.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = pizza.imageRes),
-                                contentDescription = pizza.type,
-                                modifier = Modifier.size(60.dp)
-                            )
-                            Column {
-                                Text(pizza.type, style = MaterialTheme.typography.titleMedium)
-                                Text("Precio: $${pizza.price}")
+
+                            // 🧾 Información de la pizza
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = item.pizzaName,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text("Precio unitario: $${item.unitPrice}")
+                                Text(
+                                    text = "Subtotal: ${
+                                        String.format(
+                                            "%.2f",
+                                            item.unitPrice * item.quantity
+                                        )
+                                    }"
+                                )
+                            }
+
+                            // ➖ ➕ 🗑 Controles
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+
+                                IconButton(
+                                    onClick = {
+                                        cartViewModel.decrementQuantity(item.id)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Remove,
+                                        contentDescription = "Reducir cantidad"
+                                    )
+                                }
+
+                                Text(text = "${item.quantity}")
+
+                                IconButton(
+                                    onClick = {
+                                        cartViewModel.incrementQuantity(item.id)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Add,
+                                        contentDescription = "Incrementar cantidad"
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        cartViewModel.removeItem(item.id)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Delete,
+                                        contentDescription = "Eliminar pizza"
+                                    )
+                                }
                             }
                         }
                     }
+                }
+
+                // 💰 Total
+                item {
+                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    Text(
+                        text = "Total a pagar: ${
+                            String.format("%.2f", total)
+                        }",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
